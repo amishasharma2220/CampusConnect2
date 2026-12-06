@@ -2,6 +2,10 @@
 
 All notable changes to CampusConnect. Dates are when the change was merged to `main`.
 
+## 2026-12-04 — Event visibility fix
+- Opening `/events/<slug>` directly no longer shows events that are pending approval or were rejected. Only the club admin who created the event, the admin of its club and university admins can see them; everyone else gets "Event not found".
+- 5 new tests (108 in total).
+
 ## 2026-11-25 — AI assistant
 - **Ask CampusConnect**: a chat assistant in the web app built on Google Gemini function calling. It answers from live data through four read-only tools (`search_events`, `get_event`, `search_clubs`, `my_registrations`) and a built-in FAQ.
 - Only approved events are visible to it, and a student can only see their own registrations; no personal data is sent to Gemini.
