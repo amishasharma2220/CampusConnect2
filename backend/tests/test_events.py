@@ -131,3 +131,56 @@ def test_duplicate_registration_fails(client, approved_event, student_headers):
 
     second = client.post(url, headers=student_headers, json=_registration_payload())
     assert second.status_code == 409
+
+
+# ── Visibility of unapproved events (GET /events/{slug}) ──────────────────
+
+PENDING_URL = "/api/v1/events/pytest-pending-event"
+
+
+def test_pending_event_is_hidden_from_public_and_students(client, pending_event, student_headers):
+    assert client.get(PENDING_URL).status_code == 404
+    response = client.get(PENDING_URL, headers=student_headers)
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found."  # same answer as a missing event
+
+
+def test_rejected_event_is_hidden_too(client, db, pending_event, student_headers):
+    pending_event.approval_status = ApprovalStatus.rejected
+    db.commit()
+    assert client.get(PENDING_URL, headers=student_headers).status_code == 404
+
+
+def test_creator_and_university_admin_can_see_pending_event(client, pending_event, club_admin_headers,
+                                                            admin_headers):
+    for headers in (club_admin_headers, admin_headers):
+        response = client.get(PENDING_URL, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["approval_status"] == "pending"
+
+
+def test_club_admin_of_the_events_club_can_see_it(client, db, pending_event, student_user):
+    from app.core.security import create_access_token
+    from app.models.club import Club, ClubCategory
+    from app.models.user import UserRole
+
+    # Another club admin who manages the event's club (but didn't create the event).
+    student_user.role = UserRole.club_admin
+    club = Club(slug="pytest-visibility-club", name="Visibility Club", faculty="FoSTA", department="CSE",
+                category=ClubCategory.Technical, admin_user_id=student_user.id)
+    db.add(club)
+    db.commit()
+    pending_event.club_id = club.id
+    db.commit()
+    headers = {"Authorization": f"Bearer {create_access_token(subject=student_user.id)}"}
+    assert client.get(PENDING_URL, headers=headers).status_code == 200
+
+
+def test_other_club_admin_cannot_see_pending_event(client, db, pending_event, student_user):
+    from app.core.security import create_access_token
+    from app.models.user import UserRole
+
+    student_user.role = UserRole.club_admin
+    db.commit()
+    headers = {"Authorization": f"Bearer {create_access_token(subject=student_user.id)}"}
+    assert client.get(PENDING_URL, headers=headers).status_code == 404

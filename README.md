@@ -7,7 +7,7 @@
 [![Backend CI](https://github.com/amishasharma2220/CampusConnect2/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/amishasharma2220/CampusConnect2/actions/workflows/backend-ci.yml)
 [![Frontend CI](https://github.com/amishasharma2220/CampusConnect2/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/amishasharma2220/CampusConnect2/actions/workflows/frontend-ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11-blue)
-![Tests](https://img.shields.io/badge/tests-103%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-108%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-89%25-brightgreen)
 ![Android](https://img.shields.io/badge/android-APK-3DDC84?logo=android&logoColor=white)
 ![AI](https://img.shields.io/badge/AI%20assistant-Gemini-4285F4?logo=googlegemini&logoColor=white)
@@ -235,7 +235,7 @@ flowchart LR
 - **Deploy**: on a push to `main`, the deploy workflow re-runs both CI jobs and calls the Render deploy hook **only if they pass**. Render's own auto-deploy is turned off, so a failing commit can't reach production. Vercel deploys the web app.
 
 ### Testing
-- **103 pytest tests, 89% coverage**, run against a real PostgreSQL database (not SQLite), so PostgreSQL enums, UUIDs, partial indexes and constraints behave exactly as in production.
+- **108 pytest tests, 89% coverage**, run against a real PostgreSQL database (not SQLite), so PostgreSQL enums, UUIDs, partial indexes and constraints behave exactly as in production.
 - Each test runs inside a transaction that is rolled back afterwards, so tests never leave data behind.
 
 | Area | Tests | Examples |
@@ -245,7 +245,7 @@ flowchart LR
 | AI assistant | 37 | only approved events reach the model, a student only sees their own registrations, bad tool calls don't crash, rate limits and daily cap, Gemini errors and quota, thought signatures kept for multi-step tool use |
 | Club admin requests | 10 | one pending request per student, approval links the club and rejects rivals, approval refused if the club got an admin meanwhile |
 | Payments | 7 | fee from the database, forged signatures rejected, idempotent verification, can't verify someone else's order |
-| Auth · Events · Admin | 15 | login, `/auth/me`, event creation by role, duplicate registration, admin-only stats |
+| Auth · Events · Admin | 20 | login, `/auth/me`, event creation by role, duplicate registration, pending and rejected events hidden from everyone but their club and admins, admin-only stats |
 | Regressions | 4 | enum values (winner positions, multi-word roles), token refresh, expired sessions |
 
 ### Database migrations — Alembic
@@ -309,7 +309,7 @@ CampusConnect2/
 │   │   ├── models/ · schemas/       # SQLAlchemy models, Pydantic schemas
 │   │   ├── services/                # Business logic (auth, roles, Razorpay, Gemini chat assistant + FAQ)
 │   │   └── scripts/                 # make_admin CLI
-│   ├── tests/                       # pytest suite (103 tests)
+│   ├── tests/                       # pytest suite (108 tests)
 │   └── requirements.txt
 │
 └── database/

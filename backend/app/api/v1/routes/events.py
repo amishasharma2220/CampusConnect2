@@ -50,6 +50,24 @@ def require_role(user, *roles):
     return user
 
 
+def can_view_event(event: Event, user, db: Session) -> bool:
+    """Approved events are public. Unapproved (pending or rejected) events are
+    visible only to the club admin who created them, the admin of the event's
+    club, and university admins."""
+    if event.approval_status == ApprovalStatus.approved:
+        return True
+    if user is None:
+        return False
+    if user.role.value == "university_admin" or str(event.created_by) == str(user.id):
+        return True
+    if event.club_id is not None:
+        from app.models.club import Club
+
+        club = db.query(Club).filter(Club.id == event.club_id).first()
+        return club is not None and club.admin_user_id == user.id
+    return False
+
+
 def slugify(title: str) -> str:
     slug = title.lower().strip()
     slug = re.sub(r'[^\w\s-]', '', slug)
@@ -110,7 +128,9 @@ def get_event(
 ):
     current_user = get_current_user(authorization, db)
     event = db.query(Event).filter(Event.slug == slug).first()
-    if not event:
+    # Pending or rejected events answer 404 to everyone who isn't allowed to
+    # see them, so their existence isn't revealed either.
+    if not event or not can_view_event(event, current_user, db):
         raise HTTPException(status_code=404, detail="Event not found.")
 
     count = db.query(func.count(EventRegistration.id)).filter(
