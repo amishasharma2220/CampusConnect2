@@ -2,6 +2,8 @@ import hashlib
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -26,6 +28,17 @@ def get_user_by_id(db: Session, user_id: str) -> User | None:
     return db.query(User).filter(User.id == user_id).first()
 
 
+EMAIL_TAKEN = "An account with this email already exists."
+REG_NO_TAKEN = "This registration number is already linked to another account."
+
+
+def normalize_registration_number(value: str | None) -> str | None:
+    """Trim spaces and uppercase, so " 23fe10cii00207 " and "23FE10CII00207"
+    count as the same number. Blank input means no number."""
+    value = (value or "").strip().upper()
+    return value or None
+
+
 def _signup_domain_allowed(email: str) -> bool:
     allowed = {d.strip().lower() for d in settings.ALLOWED_SIGNUP_DOMAINS.split(",") if d.strip()}
     return not allowed or email.rsplit("@", 1)[-1].lower() in allowed
@@ -36,7 +49,13 @@ def create_user(db: Session, data: RegisterRequest) -> User:
         domains = ", ".join(f"@{d.strip()}" for d in settings.ALLOWED_SIGNUP_DOMAINS.split(",") if d.strip())
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Please sign up with your university email ({domains}).")
     if get_user_by_email(db, data.email):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An account with this email already exists.")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=EMAIL_TAKEN)
+
+    reg_no = normalize_registration_number(data.registration_number)
+    # Compare trimmed and uppercased, so older rows saved before this
+    # normalisation (e.g. in lowercase) still count as taken.
+    if reg_no and db.query(Profile.id).filter(func.upper(func.trim(Profile.registration_number)) == reg_no).first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=REG_NO_TAKEN)
 
     user = User(
         email=data.email.lower(),
@@ -45,19 +64,32 @@ def create_user(db: Session, data: RegisterRequest) -> User:
         is_verified=False,
         is_active=True,
     )
-    db.add(user)
-    db.commit()
+    # User and profile are saved in one transaction: if either insert fails,
+    # neither is kept, so a failed signup never leaves a user without a profile.
+    try:
+        db.add(user)
+        db.flush()  # assigns user.id without committing
+        db.add(
+            Profile(
+                user_id=user.id,
+                full_name=data.full_name,
+                registration_number=reg_no,
+                branch=data.branch,
+                year_of_study=data.year_of_study,
+            )
+        )
+        db.commit()
+    except IntegrityError as exc:
+        # The checks above can lose a race with a signup that lands at the
+        # same moment; the database's unique constraints are the final word.
+        db.rollback()
+        constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", "") or ""
+        if "registration_number" in constraint:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=REG_NO_TAKEN) from None
+        if "email" in constraint:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=EMAIL_TAKEN) from None
+        raise
     db.refresh(user)
-
-    profile = Profile(
-        user_id=user.id,
-        full_name=data.full_name,
-        registration_number=data.registration_number or None,
-        branch=data.branch,
-        year_of_study=data.year_of_study,
-    )
-    db.add(profile)
-    db.commit()
     return user
 
 
