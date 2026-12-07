@@ -7,8 +7,8 @@
 [![Backend CI](https://github.com/amishasharma2220/CampusConnect2/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/amishasharma2220/CampusConnect2/actions/workflows/backend-ci.yml)
 [![Frontend CI](https://github.com/amishasharma2220/CampusConnect2/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/amishasharma2220/CampusConnect2/actions/workflows/frontend-ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11-blue)
-![Tests](https://img.shields.io/badge/tests-108%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-89%25-brightgreen)
+![Tests](https://img.shields.io/badge/tests-131%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-90%25-brightgreen)
 ![Android](https://img.shields.io/badge/android-APK-3DDC84?logo=android&logoColor=white)
 ![AI](https://img.shields.io/badge/AI%20assistant-Gemini-4285F4?logo=googlegemini&logoColor=white)
 
@@ -65,6 +65,13 @@ It runs as a React web app, an Android app and a FastAPI backend, with an AI ass
 <img src="docs/screenshots/club-dashboard.png" alt="Club admin dashboard" width="100%" />
 <sub><b>Club dashboard</b>: events, approvals, registrations, members, plus team, attendance, budget and certificates in the sidebar</sub>
 
+<table>
+  <tr>
+    <td width="70%"><img src="docs/screenshots/qr-checkin.png" alt="QR check-in desk" /><br/><sub><b>QR check-in</b>: scan tickets with the phone camera (or type the code) and watch the count go up</sub></td>
+    <td width="30%" align="center"><img src="docs/screenshots/qr-ticket-mobile.png" alt="Student ticket" width="90%" /><br/><sub><b>Student ticket</b> after check-in</sub></td>
+  </tr>
+</table>
+
 ### For university admins
 
 <table>
@@ -93,13 +100,15 @@ It runs as a React web app, an Android app and a FastAPI backend, with an AI ass
 - Join clubs and pay the membership fee through **Razorpay** (server-verified payments)
 - **Request club admin access** for a club they lead, and track the request status
 - View registered events and certificates on a personal dashboard
+- **QR ticket** for every registration, shown at the door for check-in
 - Campus leaderboard based on event participation
 - Venue finder with Google Maps for all campus locations
 - **Ask CampusConnect**, an AI assistant: “What tech events are coming up?”, “Which photography clubs can I join?”, “What am I registered for?”
 
 **Club Admins**
 - Create events, which go to a university admin for approval before going live
-- Manage registrations, track attendance and mark events as completed
+- Manage registrations and mark events as completed
+- **QR check-in at the door**: scan tickets with the phone camera (or type the code), with a live checked-in count feeding attendance
 - Record winners and issue certificates for completed events
 - Budget and finance tracking (inflows, outflows, net balance per event)
 - Team structure management with a role hierarchy (President → Core Members)
@@ -235,13 +244,14 @@ flowchart LR
 - **Deploy**: on a push to `main`, the deploy workflow re-runs both CI jobs and calls the Render deploy hook **only if they pass**. Render's own auto-deploy is turned off, so a failing commit can't reach production. Vercel deploys the web app.
 
 ### Testing
-- **108 pytest tests, 89% coverage**, run against a real PostgreSQL database (not SQLite), so PostgreSQL enums, UUIDs, partial indexes and constraints behave exactly as in production.
+- **131 pytest tests, 90% coverage**, run against a real PostgreSQL database (not SQLite), so PostgreSQL enums, UUIDs, partial indexes and constraints behave exactly as in production.
 - Each test runs inside a transaction that is rolled back afterwards, so tests never leave data behind.
 
 | Area | Tests | Examples |
 |---|---|---|
 | Security | 17 | can't pick your own role at signup, MUJ-only emails, refresh token ≠ access token, disabled accounts locked out, rate limits, CORS, security headers |
 | Observability | 13 | request IDs, access logs, JSON log format, clean 500s, health checks (GET + HEAD), 503 when the database is down |
+| QR check-in | 23 | codes can't be guessed or used for another event, only the event's organisers can check people in, each student is checked in once (even with two scans at the same moment), no tickets for unapproved events |
 | AI assistant | 37 | only approved events reach the model, a student only sees their own registrations, bad tool calls don't crash, rate limits and daily cap, Gemini errors and quota, thought signatures kept for multi-step tool use |
 | Club admin requests | 10 | one pending request per student, approval links the club and rejects rivals, approval refused if the club got an admin meanwhile |
 | Payments | 7 | fee from the database, forged signatures rejected, idempotent verification, can't verify someone else's order |
@@ -309,7 +319,7 @@ CampusConnect2/
 │   │   ├── models/ · schemas/       # SQLAlchemy models, Pydantic schemas
 │   │   ├── services/                # Business logic (auth, roles, Razorpay, Gemini chat assistant + FAQ)
 │   │   └── scripts/                 # make_admin CLI
-│   ├── tests/                       # pytest suite (108 tests)
+│   ├── tests/                       # pytest suite (131 tests)
 │   └── requirements.txt
 │
 └── database/
@@ -348,6 +358,7 @@ Full interactive docs: [`/api/docs`](https://campusconnect-api-p6ql.onrender.com
 | Club Admin | `GET /club-admin/my-club` · `/stats` · `/events` · `/completed-events` · `/members` · `GET/POST /club-admin/budget` · `GET /club-admin/attendance` |
 | University Admin | `GET /admin/stats` · `/events` · `/students` · `/clubs` · `PATCH /admin/users/{id}/role` |
 | Payments | `POST /payments/club-membership/order` · `POST /payments/verify` |
+| Check-in | `GET /events/{slug}/ticket` · `POST /club-admin/events/{slug}/check-in` · `GET /club-admin/events/{slug}/check-ins` |
 | AI assistant | `POST /chat` |
 | Health | `GET /health` · `GET /health/ready` (outside `/api/v1`) |
 

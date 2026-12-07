@@ -34,6 +34,7 @@ import Leaderboard from "./pages/Leaderboard";
 import EventRegister from "./pages/EventRegister";
 import Payment from "./pages/Payment";
 import NotFound from "./pages/NotFound";
+import ClubCheckIn from "./pages/ClubCheckIn";
 import { ChatAssistant } from "@/components/chat/ChatAssistant";
 import { Navigate } from "react-router-dom";
 
@@ -81,6 +82,7 @@ const App = () => (
           <Route path="/club/completed" element={<ClubCompletedEvents />} />
           <Route path="/club/analytics" element={<ClubAnalytics />} />
           <Route path="/club/attendance" element={<ClubAttendance />} />
+          <Route path="/club/check-in/:slug" element={<ClubCheckIn />} />
           <Route path="/club/budget" element={<ClubBudget />} />
           <Route path="/club/create-event" element={<CreateEvent />} />
           <Route path="/club/manage-events" element={<ManageEvents />} />

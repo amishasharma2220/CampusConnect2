@@ -310,6 +310,7 @@ def get_attendance(
             "event_title": e.title,
             "display_date": e.display_date,
             "status": e.status.value,
+            "approval_status": e.approval_status.value,
             "total_registered": total_regs,
             "total_attended": attended,
             "attendance_rate": round((attended / total_regs * 100) if total_regs > 0 else 0, 1),

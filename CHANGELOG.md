@@ -2,6 +2,12 @@
 
 All notable changes to CampusConnect. Dates are when the change was merged to `main`.
 
+## 2026-12-08 — QR check-in
+- Every registration has a QR ticket (with a short check-in code) under **My Events → Show ticket**.
+- Organisers open **Attendance → Check in** to scan tickets with the phone camera or type the code; the live count feeds the attendance stats.
+- Codes are an HMAC of the registration ID, so they can't be guessed or reused for another event; only the event's creator, its club admin and university admins can check people in, and only for approved events.
+- 23 new tests (131 in total).
+
 ## 2026-12-04 — Event visibility fix
 - Opening `/events/<slug>` directly no longer shows events that are pending approval or were rejected. Only the club admin who created the event, the admin of its club and university admins can see them; everyone else gets "Event not found".
 - 5 new tests (108 in total).

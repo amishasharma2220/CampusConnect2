@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarCheck, Calendar, MapPin, Award } from "lucide-react";
+import { CalendarCheck, Calendar, MapPin, Award, QrCode } from "lucide-react";
 import { Link } from "react-router-dom";
 import { LayoutDashboard, Search, MapPin as MapPinIcon, UserCircle } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { eventsApi, Event } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { TicketDialog } from "@/components/checkin/TicketDialog";
 
 const sidebarLinks = [
   { label: "Dashboard", href: "/student/dashboard", icon: <LayoutDashboard className="w-5 h-5" /> },
@@ -22,6 +23,7 @@ const MyEvents = () => {
   const { user } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const [ticketSlug, setTicketSlug] = useState<string | null>(null);
 
   useEffect(() => {
     eventsApi.getAll()
@@ -70,9 +72,14 @@ const MyEvents = () => {
                           {event.venue && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{event.venue}</span>}
                         </div>
                       </div>
-                      <Button variant="heroOutline" size="sm" className="rounded-xl shrink-0" asChild>
-                        <Link to={`/events/${event.slug}`}>View Details</Link>
-                      </Button>
+                      <div className="flex gap-2 shrink-0">
+                        <Button variant="hero" size="sm" className="rounded-xl" onClick={() => setTicketSlug(event.slug)}>
+                          <QrCode className="w-4 h-4 mr-1.5" /> Show ticket
+                        </Button>
+                        <Button variant="heroOutline" size="sm" className="rounded-xl" asChild>
+                          <Link to={`/events/${event.slug}`}>View Details</Link>
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -107,6 +114,7 @@ const MyEvents = () => {
           </>
         )}
       </div>
+      {ticketSlug && <TicketDialog slug={ticketSlug} onClose={() => setTicketSlug(null)} />}
     </DashboardLayout>
   );
 };

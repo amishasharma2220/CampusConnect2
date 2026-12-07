@@ -387,7 +387,7 @@ export interface BudgetEntryPayload {
 
 export interface AttendanceData {
   event_id: string; event_slug: string; event_title: string;
-  display_date: string | null; status: string;
+  display_date: string | null; status: string; approval_status?: string;
   total_registered: number; total_attended: number; attendance_rate: number;
 }
 
@@ -524,4 +524,41 @@ export const chatApi = {
   // The server only reads the latest turns, so only those are sent.
   send: (messages: ChatTurn[]) =>
     request<{ reply: string }>("/chat", { method: "POST", body: JSON.stringify({ messages: messages.slice(-12) }) }, true),
+};
+
+// ── Event check-in (QR) ───────────────────────────────────────
+export interface EventTicket {
+  code: string;
+  event_title: string;
+  event_slug: string;
+  display_date: string | null;
+  time: string | null;
+  venue: string | null;
+  full_name: string;
+  checked_in_at: string | null;
+}
+
+export interface CheckInResult {
+  status: "checked_in" | "already_checked_in";
+  full_name: string;
+  checked_in_at: string | null;
+  total_registered: number;
+  total_checked_in: number;
+}
+
+export interface CheckInList {
+  event_title: string;
+  event_slug: string;
+  display_date: string | null;
+  venue: string | null;
+  total_registered: number;
+  total_checked_in: number;
+  attendees: { full_name: string; checked_in_at: string }[];
+}
+
+export const checkinApi = {
+  ticket: (slug: string) => request<EventTicket>(`/events/${slug}/ticket`, {}, true),
+  checkIn: (slug: string, code: string) =>
+    request<CheckInResult>(`/club-admin/events/${slug}/check-in`, { method: "POST", body: JSON.stringify({ code }) }, true),
+  list: (slug: string) => request<CheckInList>(`/club-admin/events/${slug}/check-ins`, {}, true),
 };
