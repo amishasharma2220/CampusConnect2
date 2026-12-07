@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Users, TrendingUp } from "lucide-react";
+import { Users, TrendingUp, ScanLine } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import { Badge } from "@/components/ui/badge";
@@ -64,7 +66,14 @@ const ClubAttendance = () => {
                     <h3 className="font-display font-bold text-foreground">{item.event_title}</h3>
                     <p className="text-sm text-muted-foreground">{item.display_date}</p>
                   </div>
-                  <Badge variant={item.status === "completed" ? "outline" : "default"}>{item.status}</Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={item.status === "completed" ? "outline" : "default"}>{item.status}</Badge>
+                    {item.status === "upcoming" && item.approval_status === "approved" && (
+                      <Button variant="hero" size="sm" className="rounded-xl" asChild>
+                        <Link to={`/club/check-in/${item.event_slug}`}><ScanLine className="w-4 h-4 mr-1.5" /> Check in</Link>
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
                   <span>{item.total_registered} registered</span>

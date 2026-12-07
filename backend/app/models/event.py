@@ -1,7 +1,7 @@
 import enum
 import uuid
 
-from sqlalchemy import Boolean, Column, DateTime, Integer, Numeric, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy import Enum as PgEnum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
@@ -94,6 +94,9 @@ class EventProposal(Base):
 
 class EventRegistration(Base):
     __tablename__ = "event_registrations"
+    # Declared here as well as in schema.sql, so databases created straight from
+    # the models (and the check-in race handling) get the same guarantee.
+    __table_args__ = (UniqueConstraint("event_id", "user_id", name="event_registrations_event_id_user_id_key"),)
 
     id            = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     event_id      = Column(UUID(as_uuid=True), nullable=False, index=True)
@@ -109,6 +112,7 @@ class EventRegistration(Base):
 
 class Attendance(Base):
     __tablename__ = "attendance"
+    __table_args__ = (UniqueConstraint("event_id", "user_id", name="attendance_event_id_user_id_key"),)
 
     id        = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     event_id  = Column(UUID(as_uuid=True), nullable=False, index=True)
